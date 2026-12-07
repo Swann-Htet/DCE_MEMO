@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ec1c24"/>
+      <stop offset="1" stop-color="#8c1218"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#red)"/>
+  <!-- camera lens -->
+  <circle cx="31" cy="39" r="19" fill="#fff"/>
+  <circle cx="31" cy="39" r="14" fill="#1b2a44"/>
+  <circle cx="31" cy="39" r="7" fill="#0a1020"/>
+  <circle cx="25.5" cy="33.5" r="3.6" fill="#fff"/>
+  <!-- graduation cap -->
+  <path d="M31 4 55 13.5 31 23 7 13.5Z" fill="#fff" stroke="#8c1218" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M53 14v13" stroke="#ffc93c" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="53" cy="30" r="3.8" fill="#ffc93c"/>
+</svg>

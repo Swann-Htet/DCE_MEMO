@@ -500,20 +500,31 @@ input[type="text"], input[type="password"] {
 .dropzone.over { border-color: var(--r700); background: var(--r50); }
 .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .dropzone:focus-within { outline: 3px solid var(--r500); }
-.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-.admin-grid article { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-.admin-grid img {
-  width: 100%;
-  height: 130px;
+.admin .message:empty { display: none; }
+.list-head { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 18px; }
+.list-head h3 { font-size: 15px; }
+.list-head span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.sticker-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.sticker-list .empty { border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.sticker-row { display: flex; align-items: center; gap: 12px; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+.sticker-row img {
+  width: 64px;
+  height: 64px;
+  flex: none;
   object-fit: contain;
   border-radius: 10px;
-  background: repeating-conic-gradient(#f1eaea 0 25%, #fff 0 50%) 0 0 / 18px 18px;
+  background: repeating-conic-gradient(#f1eaea 0 25%, #fff 0 50%) 0 0 / 16px 16px;
 }
-.admin-grid article.off img { opacity: .35; }
-.admin-grid input[type="text"] { padding: 8px 10px; font-size: 13px; }
-.admin-grid .row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
-.admin-grid .row div { display: flex; gap: 6px; }
-.admin-grid .icon-btn { width: 36px; height: 36px; }
+.sticker-row.off img { opacity: .35; }
+.sticker-row input[type="text"] { flex: 1; min-width: 0; padding: 9px 12px; font-size: 14px; }
+.sticker-row .status { font-size: 12px; font-weight: 700; color: var(--r700); background: var(--r100); padding: 5px 10px; border-radius: 999px; }
+.sticker-row.off .status { color: var(--muted); background: #f1eded; }
+.sticker-row .icon-btn { width: 38px; height: 38px; flex: none; }
+@media (max-width: 560px) {
+  .sticker-row { gap: 8px; }
+  .sticker-row img { width: 48px; height: 48px; }
+  .sticker-row .status { display: none; }
+}
 
 #printArea { display: none; }
 

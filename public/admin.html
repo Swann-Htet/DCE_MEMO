@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>DCE Memo | Admin</title>
-  <link rel="icon" href="Assets/Logo/Logo.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -33,7 +33,7 @@
 
     <section id="panel" class="panel card" hidden>
       <div>
-        <h2>Stickers <span id="count"></span></h2>
+        <h2>Stickers</h2>
         <p class="note">Guests see the visible ones in the booth. Transparent PNG files look best.</p>
       </div>
       <label id="dropzone" class="dropzone">
@@ -43,7 +43,13 @@
         <input id="files" type="file" accept="image/png,image/webp,image/jpeg" multiple>
       </label>
       <p id="message" class="message" role="status"></p>
-      <div id="list" class="admin-grid"></div>
+      <div class="list-head">
+        <h3>Your stickers</h3>
+        <span id="count"></span>
+      </div>
+      <ul id="list" class="sticker-list">
+        <li class="empty">Loading your stickers…</li>
+      </ul>
     </section>
   </main>
 

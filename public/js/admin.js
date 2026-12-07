@@ -46,27 +46,29 @@
     name.setAttribute('aria-label', 'Sticker name');
     name.onchange = () => change(sticker.id, { name: name.value });
 
-    const article = element('article', { className: sticker.active ? '' : 'off' },
+    return element('li', { className: sticker.active ? 'sticker-row' : 'sticker-row off' },
       element('img', { src: sticker.url, alt: sticker.name, loading: 'lazy' }),
       name,
-      element('div', { className: 'row' },
-        element('span', { textContent: sticker.active ? 'Visible' : 'Hidden' }),
-        element('div', {},
-          button(sticker.active ? 'eye' : 'eye-off', sticker.active ? 'Hide from booth' : 'Show in booth',
-            () => change(sticker.id, { active: !sticker.active })),
-          button('trash', 'Delete', () => remove(sticker)),
-        ),
-      ),
+      element('span', { className: 'status', textContent: sticker.active ? 'Visible' : 'Hidden' }),
+      button(sticker.active ? 'eye' : 'eye-off', sticker.active ? 'Hide from booth' : 'Show in booth',
+        () => change(sticker.id, { active: !sticker.active })),
+      button('trash', 'Delete', () => remove(sticker)),
     );
-    return article;
   }
+
+  const note = (text) => element('li', { className: 'empty', textContent: text });
 
   async function refresh() {
     try {
       const stickers = await api('admin/stickers');
-      $('count').textContent = `(${stickers.length})`;
-      $('list').replaceChildren(...stickers.map(card));
+      const visible = stickers.filter((s) => s.active).length;
+      $('count').textContent = stickers.length ? `${stickers.length} total, ${visible} visible` : '0 total';
+      $('list').replaceChildren(...(stickers.length
+        ? stickers.map(card)
+        : [note('No stickers yet. Upload images above and they will be listed here.')]));
     } catch (error) {
+      $('count').textContent = '';
+      $('list').replaceChildren(note('Could not load the stickers.'));
       say(error.message);
     }
   }
