@@ -1,4 +1,4 @@
-/* DCE Memo server: serves the booth and stores admin stickers in MongoDB. */
+/* DCE Memo server: serves the booth, stores admin stickers and couple-date rooms in MongoDB. */
 const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
@@ -9,19 +9,22 @@ try { process.loadEnvFile(path.join(__dirname, '.env')); } catch { /* hosts set 
 const SESSION_HOURS = 8;
 const MAX_STICKER_BYTES = 1024 * 1024;
 const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const COUPLE_DAYS = 7;
+const MAX_HALF_BYTES = 1536 * 1024;
+const MAX_COUPLE_ROOMS = 150; // keeps a free Atlas cluster from filling up
 
 const fail = (status, message) => Object.assign(new Error(message), { status, expose: true });
 
 /* ---------- database ---------- */
 let connection;
-function mongoStickers() {
+function database() {
   if (!process.env.MONGODB_URI) {
     return Promise.reject(fail(503, 'The database is not set up. Add MONGODB_URI to the .env file.'));
   }
   connection ||= (async () => {
     const client = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
     await client.connect();
-    return client.db(process.env.MONGODB_DB || 'dce_memo').collection('stickers');
+    return client.db(process.env.MONGODB_DB || 'dce_memo');
   })().catch((error) => {
     connection = null; // try again on the next request
     console.error('MongoDB connection failed:', error.message);
@@ -30,7 +33,19 @@ function mongoStickers() {
   return connection;
 }
 
-function createApp({ stickers = mongoStickers, adminPassword = process.env.ADMIN_PASSWORD } = {}) {
+const mongoStickers = async () => (await database()).collection('stickers');
+
+let expiry;
+async function mongoCouples() {
+  const collection = (await database()).collection('couples');
+  // MongoDB deletes each room by itself once expiresAt has passed.
+  expiry ||= collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+    .catch((error) => { expiry = null; throw error; });
+  await expiry;
+  return collection;
+}
+
+function createApp({ stickers = mongoStickers, couples = mongoCouples, adminPassword = process.env.ADMIN_PASSWORD } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (process.env.VERCEL) app.set('trust proxy', 1);
@@ -138,13 +153,75 @@ function createApp({ stickers = mongoStickers, adminPassword = process.env.ADMIN
     res.json({ ok: true });
   });
 
+  /* ---------- couple date rooms ---------- */
+  // Photos arrive already encrypted in the browser; the key never reaches the server.
+  // The id and token both come from the secret part of the link.
+  const roomId = (req) => {
+    if (!/^[a-f0-9]{32}$/.test(req.params.id)) throw fail(404, 'This couple date was not found.');
+    return req.params.id;
+  };
+  const openRoom = async (req) => {
+    const collection = await couples();
+    const room = await collection.findOne({ _id: roomId(req) }, { promoteBuffers: true });
+    if (!room || room.expiresAt < new Date() || !same(req.get('x-couple-token') ?? '', room.token)) {
+      throw fail(404, 'This couple date was not found. The link may have expired.');
+    }
+    return { collection, room };
+  };
+  const half = express.raw({ type: 'application/octet-stream', limit: MAX_HALF_BYTES });
+  const halfOf = (req) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length < 32) throw fail(400, 'No photos were received.');
+    return req.body;
+  };
+
+  const created = new Map(); // slows down anyone flooding the database
+  app.put('/api/couples/:id/first', half, async (req, res) => {
+    const _id = roomId(req);
+    const token = req.get('x-couple-token') ?? '';
+    if (!/^[a-f0-9]{64}$/.test(token)) throw fail(400, 'Bad request.');
+    const first = halfOf(req);
+    const now = Date.now();
+    const entry = created.get(req.ip);
+    const recent = entry && entry.until > now ? entry : { count: 0, until: now + 60 * 60 * 1000 };
+    if (recent.count >= 10) throw fail(429, 'Too many couple dates. Try again in an hour.');
+    const collection = await couples();
+    if (await collection.countDocuments({}) >= MAX_COUPLE_ROOMS) {
+      throw fail(503, 'Couple date is full right now. Please try again later.');
+    }
+    if (await collection.findOne({ _id })) throw fail(409, 'This couple date already exists.');
+    const expiresAt = new Date(now + COUPLE_DAYS * 24 * 3600 * 1000);
+    await collection.insertOne({ _id, token, first, second: null, expiresAt });
+    created.set(req.ip, { count: recent.count + 1, until: recent.until });
+    res.status(201).json({ expiresAt });
+  });
+
+  app.put('/api/couples/:id/second', half, async (req, res) => {
+    const { collection, room } = await openRoom(req);
+    // Only the first answer is kept, so nobody can replace it later.
+    const { matchedCount } = await collection.updateOne({ _id: room._id, second: null }, { $set: { second: halfOf(req) } });
+    if (!matchedCount) throw fail(409, 'This memo is already finished.');
+    res.json({ ok: true });
+  });
+
+  app.get('/api/couples/:id', async (req, res) => {
+    const { room } = await openRoom(req);
+    const text = (data) => (data ? Buffer.from(data).toString('base64') : null);
+    res.set('Cache-Control', 'no-store').json({ first: text(room.first), second: text(room.second), expiresAt: room.expiresAt });
+  });
+
+  app.delete('/api/couples/:id', async (req, res) => {
+    const { collection, room } = await openRoom(req);
+    await collection.deleteOne({ _id: room._id });
+    res.json({ ok: true });
+  });
+
   app.use('/api', () => { throw fail(404, 'Not found.'); });
 
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     const status = error.status || 500;
     if (status === 500) console.error(error);
-    const message = status === 413 ? 'The image is larger than 1 MB.'
+    const message = status === 413 ? 'That upload is too large.'
       : error.expose ? error.message
       : 'Something went wrong on the server.';
     res.status(status).json({ error: message });

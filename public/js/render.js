@@ -10,12 +10,21 @@
     return slots;
   };
 
+  // Two columns, one person each. Slots run down the left column first, then the right.
+  const duo = (rows, h, gap) => ({
+    name: `Duo ${rows} + ${rows}`, note: '4 × 6 in', w: 1200, h: 1800, duo: rows,
+    slots: [...grid(1, rows, 40, 72, 536, h, gap), ...grid(1, rows, 624, 72, 536, h, gap)],
+  });
+
   const LAYOUTS = {
     strip3:   { name: '3 Pose Strip', note: '2 × 6 in',      w: 600,  h: 1800, slots: grid(1, 3, 36, 78, 528, 440, 22) },
     strip4:   { name: '4 Pose Strip', note: '2 × 6 in',      w: 600,  h: 1800, slots: grid(1, 4, 36, 72, 528, 352, 20) },
     grid4:    { name: '4 Grid',       note: '4 × 6 in',      w: 1200, h: 1800, slots: grid(2, 2, 52, 92, 536, 668, 24) },
     grid6:    { name: '6 Grid',       note: '4 × 6 in',      w: 1200, h: 1800, slots: grid(2, 3, 52, 92, 536, 444, 24) },
     polaroid: { name: 'Polaroid',     note: '4 × 5 in',      w: 1200, h: 1500, slots: grid(1, 1, 64, 100, 1072, 1040, 0) },
+    duo2: duo(2, 702, 24),
+    duo3: duo(3, 460, 24),
+    duo4: duo(4, 342, 20),
   };
 
   /* ---------- decorations ---------- */
@@ -190,6 +199,19 @@
     ctx.fillRect(x, y, w, h);
   };
 
+  // A heart on the line where the two halves of a duo meet.
+  const heart = (ctx, x, y, s) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.8);
+    ctx.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.7, y - s * 1.2, x, y - s * 0.4);
+    ctx.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.5, y - s * 0.1, x, y + s * 0.8);
+    ctx.lineWidth = s * 0.28;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = '#c13a3a';
+    ctx.fill();
+  };
+
   /* ---------- footer ---------- */
   const fitText = (ctx, text, x, y, maxWidth, size, style) => {
     do ctx.font = `${style} ${size}px ${FONT}`;
@@ -258,9 +280,12 @@
   // Also records the sticker's size (w, h) so the app can tell when it is tapped.
   const drawSticker = (ctx, sticker) => {
     const { image, size } = sticker;
-    const scale = size / Math.max(image.width, image.height);
-    sticker.w = image.width * scale;
-    sticker.h = image.height * scale;
+    // naturalWidth is the picture's own size; .width is only how big its button shows it.
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+    const scale = size / Math.max(width, height);
+    sticker.w = width * scale;
+    sticker.h = height * scale;
     ctx.save();
     ctx.translate(sticker.x, sticker.y);
     ctx.rotate(sticker.angle);
@@ -333,6 +358,7 @@
     });
     if (options.decor) frame.decorate(ctx, L);
     drawFooter(ctx, L, frame, options);
+    if (L.duo) heart(ctx, L.w / 2, Math.max(...L.slots.map((s) => s.y + s.h)) / 2 + 36, 34);
     options.stickers?.forEach((s) => drawSticker(ctx, s));
     const picked = L.slots[options.picked];
     if (picked) {

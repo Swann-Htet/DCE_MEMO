@@ -3,6 +3,10 @@
 Pick a layout, shoot with your camera, design the strip, then download or print.
 Guest photos stay on the device. Stickers are uploaded in the admin panel and stored in MongoDB.
 
+**Couple date:** one partner shoots the left side and sends a private link; the other shoots the right side.
+Photos are encrypted in the browser with the link's secret plus the couple date, so the server cannot read them.
+MongoDB deletes each one after 7 days.
+
 ## Set up (once)
 
 1. Install packages: `npm install`
@@ -32,7 +36,8 @@ Atlas must accept connections from Vercel (Network Access).
 
 | What | Where |
 | --- | --- |
-| Server and sticker API | `server.js` |
+| Server, sticker and couple date API | `server.js` |
+| Couple date | `public/js/couple.js` |
 | Booth page | `public/index.html`, `public/js/app.js` |
 | Frames, layouts, filters | `public/js/render.js` |
 | Admin panel | `public/admin.html`, `public/js/admin.js` |

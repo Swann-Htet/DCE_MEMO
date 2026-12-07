@@ -27,12 +27,43 @@
     stickers: [],
     stickerLayout: null, // sticker positions only make sense on the layout they were placed on
     selected: null,
+    couple: null,        // couple date role: 'first', 'second' or 'done'
   };
 
   const slotCount = () => LAYOUTS[state.layout].slots.length;
   const slotIndexes = () => Array.from({ length: slotCount() }, (_, i) => i);
   const isComplete = () => slotIndexes().every((i) => state.photos[i]);
   const isStrip = () => LAYOUTS[state.layout].w === 600;
+  // The slots this person may shoot: in a couple date, only their own half.
+  const ownIndexes = () => {
+    const half = LAYOUTS[state.layout].duo;
+    if (state.couple === 'first') return slotIndexes().slice(0, half);
+    if (state.couple === 'second') return slotIndexes().slice(half);
+    return state.couple === 'done' ? [] : slotIndexes();
+  };
+  const ownComplete = () => ownIndexes().every((i) => state.photos[i]);
+  const readyForNext = () => (state.couple === 'first' ? ownComplete() : isComplete());
+
+  function slotName(index) {
+    const half = LAYOUTS[state.layout].duo;
+    if (half && !state.couple) return `${index < half ? 'Left' : 'Right'} · photo ${(index % half) + 1} of ${half}`;
+    return `Photo ${ownIndexes().indexOf(index) + 1} of ${ownIndexes().length}`;
+  }
+
+  // The first partner sends a link; everyone else goes on to design.
+  function finish() {
+    if (!readyForNext()) return;
+    if (state.couple === 'first') window.Couple.ready();
+    else goTo(3);
+  }
+
+  function leaveCouple() {
+    if (!state.couple) return;
+    state.couple = null;
+    state.photos = [];
+    state.stickers = [];
+    history.replaceState(null, '', location.pathname);
+  }
 
   const element = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -48,6 +79,7 @@
   /* ---------- screens ---------- */
   function goTo(step) {
     if (step === 3 && !isComplete()) step = 2;
+    if (step === 1) leaveCouple();
     cancelShooting();
     state.step = step;
     for (let i = 1; i <= 3; i++) $(`step${i}`).hidden = i !== step;
@@ -68,6 +100,9 @@
       startCamera();
     }
     if (step === 3) {
+      $('sendBack').hidden = state.couple !== 'second';
+      $('hint').textContent = state.couple === 'done' ? 'Your couple memo is complete'
+        : 'Tap a photo to swap or retake it';
       if (state.stickerLayout !== state.layout) state.stickers = [];
       state.stickerLayout = state.layout;
       state.picked = state.selected = null;
@@ -297,7 +332,7 @@
     for (const index of indexes) {
       state.current = index;
       drawThumbs();
-      $('shotLabel').textContent = `Photo ${index + 1} of ${slotCount()}`;
+      $('shotLabel').textContent = slotName(index);
       for (let n = state.timer; n > 0; n--) {
         $('countdown').textContent = n;
         beep(660, 0.12);
@@ -316,7 +351,7 @@
     }
 
     cancelShooting();
-    if (isComplete()) goTo(3);
+    finish();
   }
 
   function cancelShooting() {
@@ -334,15 +369,18 @@
     button.classList.toggle('stop', state.shooting);
     button.innerHTML = window.icon(state.shooting ? 'close' : 'camera');
     button.setAttribute('aria-label', state.shooting ? 'Stop' : 'Start shooting');
-    $('next').disabled = state.shooting || !isComplete();
-    if (!state.shooting && state.retake !== null) $('shotLabel').textContent = `Retake photo ${state.retake + 1}`;
+    $('next').disabled = state.shooting || !readyForNext();
+    $('next').firstChild.textContent = state.couple === 'first' ? 'Send to partner ' : 'Design it ';
+    if (!state.shooting && state.retake !== null) {
+      $('shotLabel').textContent = `Retake photo ${ownIndexes().indexOf(state.retake) + 1}`;
+    }
   }
 
   function startOrStop() {
     if (state.shooting) return cancelShooting();
     if (state.retake !== null) return shoot([state.retake]);
-    const missing = slotIndexes().filter((i) => !state.photos[i]);
-    shoot(missing.length ? missing : slotIndexes());
+    const missing = ownIndexes().filter((i) => !state.photos[i]);
+    shoot(missing.length ? missing : ownIndexes());
   }
 
   // Small copies keep thumbnails and filter previews fast.
@@ -363,15 +401,16 @@
   }
 
   function drawThumbs() {
-    const taken = slotIndexes().filter((i) => state.photos[i]).length;
-    $('shotsTitle').textContent = `Your shots ${taken}/${slotCount()}`;
-    $('thumbs').replaceChildren(...slotIndexes().map((i) => {
+    const own = ownIndexes();
+    const taken = own.filter((i) => state.photos[i]).length;
+    $('shotsTitle').textContent = `Your shots ${taken}/${own.length}`;
+    $('thumbs').replaceChildren(...own.map((i, position) => {
       const photo = state.photos[i];
       const button = element('button', { type: 'button' });
-      button.setAttribute('aria-label', photo ? `Retake photo ${i + 1}` : `Take photo ${i + 1}`);
+      button.setAttribute('aria-label', photo ? `Retake photo ${position + 1}` : `Take photo ${position + 1}`);
       button.classList.toggle('current', i === state.current);
       button.classList.toggle('filled', Boolean(photo));
-      button.append(photo ? copy(applyFilter(small(photo), state.filter)) : String(i + 1));
+      button.append(photo ? copy(applyFilter(small(photo), state.filter)) : String(position + 1));
       button.onclick = () => shoot([i]);
       return button;
     }));
@@ -397,11 +436,11 @@
     }
     if (!images.length) return;
     // A retake replaces that photo; otherwise fill empty slots, or start over from the first.
-    let targets = state.retake !== null ? [state.retake] : slotIndexes().filter((i) => !state.photos[i]);
-    if (!targets.length) targets = slotIndexes();
+    let targets = state.retake !== null ? [state.retake] : ownIndexes().filter((i) => !state.photos[i]);
+    if (!targets.length) targets = ownIndexes();
     images.slice(0, targets.length).forEach((image, i) => { state.photos[targets[i]] = image; });
     drawThumbs();
-    if (isComplete()) goTo(3);
+    finish();
   }
 
   /* ---------- editor ---------- */
@@ -615,6 +654,7 @@
   }
 
   function tapPhoto(slot) {
+    if (!ownIndexes().includes(slot)) return pick(null); // your partner's photos stay as they are
     if (state.picked === null || state.picked === slot) return pick(state.picked === slot ? null : slot);
     const from = state.picked;
     [state.photos[from], state.photos[slot]] = [state.photos[slot], state.photos[from]];
@@ -804,7 +844,7 @@
   $('statFrames').textContent = Object.keys(FRAMES).length;
   $('statFilters').textContent = Object.keys(FILTERS).length - 1; // "Original" is not a filter
   $('shoot').onclick = startOrStop;
-  $('next').onclick = () => goTo(3);
+  $('next').onclick = finish;
   $('retryCamera').onclick = startCamera;
   $('switchCamera').onclick = switchCamera;
   $('timer').onclick = () => setTimer(TIMERS[(TIMERS.indexOf(state.timer) + 1) % TIMERS.length]);
@@ -879,6 +919,66 @@
   window.addEventListener('beforeunload', (event) => {
     if (state.photos.some(Boolean)) event.preventDefault();
   });
+
+  /* ---------- couple date (used by couple.js) ---------- */
+  async function applyDesign(design) {
+    state.frame = design.frame;
+    if (design.color) colourInput.value = design.color;
+    $('textTop').value = design.top ?? '';
+    $('textTitle').value = design.title ?? '';
+    $('textSub').value = design.sub ?? '';
+    $('decor').checked = design.decor !== false;
+    $('showLogo').checked = design.logo !== false;
+    setFilter(design.filter);
+    const loaded = await Promise.all(design.stickers.map(async ({ url, x, y, size, angle }) => {
+      const image = new Image();
+      image.src = url;
+      try { await image.decode(); } catch { return null; } // the sticker may have been removed
+      return { image, x, y, size, angle };
+    }));
+    state.stickers = loaded.filter(Boolean);
+  }
+
+  window.App = {
+    layout: () => state.layout,
+    role: () => state.couple,
+    ownPhotos: () => ownIndexes().map((i) => state.photos[i]),
+    design: () => ({
+      frame: state.frame,
+      color: colourInput.value,
+      filter: state.filter,
+      top: $('textTop').value,
+      title: $('textTitle').value,
+      sub: $('textSub').value,
+      decor: $('decor').checked,
+      logo: $('showLogo').checked,
+      stickers: (state.stickerLayout === state.layout ? state.stickers : [])
+        .map(({ image, x, y, size, angle }) => ({ url: image.getAttribute('src'), x, y, size, angle })),
+    }),
+    async begin({ role, layout, photos = [], design }) {
+      goTo(1);
+      state.couple = role;
+      state.layout = layout;
+      state.photos = [...photos];
+      state.stickers = [];
+      state.stickerLayout = layout;
+      if (design) await applyDesign(design);
+      goTo(role === 'done' ? 3 : 2);
+    },
+    // The second half has been sent: nothing left to change in the photos.
+    finished() {
+      state.couple = 'done';
+      state.picked = null;
+      updatePhotoBar();
+      $('sendBack').hidden = true;
+      $('hint').textContent = 'Your couple memo is complete';
+      drawResult();
+    },
+    home() {
+      goTo(1);
+      drawStart();
+    },
+  };
 
   $('video').classList.add('mirrored');
   $('textSub').value = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

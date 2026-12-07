@@ -38,6 +38,7 @@
             <div class="hero-actions">
               <button id="heroStart" class="btn btn-light btn-big" type="button"><i data-icon="camera"></i> Start shooting <i data-icon="arrow"></i></button>
               <button class="btn btn-outline btn-big" type="button" data-scroll="layouts">Choose layout</button>
+              <button class="btn btn-outline btn-big" type="button" data-couple><i data-icon="heart"></i> Couple date</button>
             </div>
             <dl class="stats">
               <div><dt>Layouts</dt><dd id="statLayouts"></dd></div>
@@ -70,6 +71,14 @@
       <div id="layouts" class="setup">
         <p class="kicker">Set up</p>
         <h2 class="setup-title">Make it yours</h2>
+        <div class="couple-banner">
+          <span><i data-icon="heart"></i></span>
+          <div>
+            <h3>Couple date</h3>
+            <p>Shoot your half, send a private link, and your partner finishes the memo from anywhere.</p>
+          </div>
+          <button class="btn btn-light" type="button" data-couple>Start a couple date <i data-icon="arrow"></i></button>
+        </div>
         <div class="setup-grid">
         <div class="tile-card layouts-card">
           <header><h2><i data-icon="layout"></i> Layout</h2><span id="layoutNote"></span></header>
@@ -110,7 +119,7 @@
         <p class="kicker">Features</p>
         <h2>Everything a booth needs</h2>
         <div class="bento">
-          <article class="wide accent"><i data-icon="lock"></i><h3>Private by design</h3><p>Your photos are made in your browser and are never uploaded to our server.</p></article>
+          <article class="wide accent"><i data-icon="lock"></i><h3>Private by design</h3><p>Photos are made in your browser. Only a couple date uploads them, locked so we cannot see them.</p></article>
           <article><i data-icon="retake"></i><h3>Retake any shot</h3><p>Redo one photo without starting over.</p></article>
           <article><i data-icon="filter"></i><h3>Live filters</h3><p>See the look before you pose.</p></article>
           <article><i data-icon="video"></i><h3>Video clip</h3><p>Flip your shots into a short looping video.</p></article>
@@ -123,7 +132,7 @@
         <p class="kicker">Questions</p>
         <h2>Good to know</h2>
         <details><summary>Do I need to install anything?<i data-icon="plus"></i></summary><p>No. Open the page, allow the camera and start shooting.</p></details>
-        <details><summary>Where do my photos go?<i data-icon="plus"></i></summary><p>They stay on this device. Download them before you close or refresh the page.</p></details>
+        <details><summary>Where do my photos go?<i data-icon="plus"></i></summary><p>They stay on this device, so download them before you close or refresh the page. A couple date is different: its photos are encrypted, stored online for up to 7 days, then deleted.</p></details>
         <details><summary>My camera does not show. What now?<i data-icon="plus"></i></summary><p>Allow camera access in the address bar and close other apps using it. You can also upload photos instead.</p></details>
         <details><summary>What size are the prints?<i data-icon="plus"></i></summary><p>Strips are 2×6 inches and grids are 4×6 inches. The Polaroid style is 4×5 inches.</p></details>
       </div>
@@ -243,6 +252,7 @@
         </div>
 
         <div class="actions">
+          <button id="sendBack" class="btn btn-primary btn-big" type="button" hidden><i data-icon="heart"></i> <span>Send back to partner</span></button>
           <button id="download" class="btn btn-primary btn-big" type="button"><i data-icon="download"></i> Download</button>
           <div class="action-row">
             <button id="print" type="button"><i data-icon="print"></i><span>Print</span></button>
@@ -268,11 +278,64 @@
     <div id="galleryList" class="gallery-list"></div>
   </dialog>
 
+  <dialog id="coupleDialog" class="gallery couple" aria-labelledby="coupleTitle">
+    <div class="gallery-head">
+      <h2 id="coupleTitle">Couple date</h2>
+      <button id="coupleClose" class="icon-btn" type="button" aria-label="Close"><i data-icon="close"></i></button>
+    </div>
+
+    <div data-view="start">
+      <p>You take the left side. Your partner takes the right side on their own phone.</p>
+      <div class="segmented" role="group" aria-label="Photos each">
+        <i data-icon="layout"></i>
+        <button type="button" data-rows="2">2 each</button>
+        <button type="button" data-rows="3">3 each</button>
+        <button type="button" data-rows="4">4 each</button>
+      </div>
+      <button id="coupleShoot" class="btn btn-primary btn-big" type="button"><i data-icon="camera"></i> Shoot my half</button>
+    </div>
+
+    <div data-view="send" hidden>
+      <p>Your half is ready. Choose your couple date. It is the secret key your partner needs.</p>
+      <label class="field">Couple date <input id="coupleDateSet" type="date"></label>
+      <button id="coupleCreate" class="btn btn-primary btn-big" type="button"><i data-icon="lock"></i> Create private link</button>
+    </div>
+
+    <div data-view="link" hidden>
+      <p>Send this link to your partner. Do not write the date next to it.</p>
+      <input id="coupleLink" type="text" readonly aria-label="Private link">
+      <div class="couple-row">
+        <button id="coupleCopy" class="btn btn-primary" type="button"><i data-icon="link"></i> Copy link</button>
+        <button id="coupleShare" class="btn btn-primary" type="button"><i data-icon="share"></i> Share</button>
+      </div>
+      <p class="note"><span id="coupleUntil"></span> Keep it: open it again to see the finished memo.</p>
+      <div class="couple-row">
+        <button id="coupleDelete" class="btn btn-ghost" type="button"><i data-icon="trash"></i> Delete link</button>
+        <button id="coupleDone" class="btn btn-ghost" type="button">Done</button>
+      </div>
+    </div>
+
+    <div data-view="unlock" hidden>
+      <p>Someone saved you a place. Enter your couple date to open it.</p>
+      <label class="field">Couple date <input id="coupleDateOpen" type="date"></label>
+      <button id="coupleOpen" class="btn btn-primary btn-big" type="button"><i data-icon="heart"></i> Open</button>
+    </div>
+
+    <div data-view="join" hidden>
+      <p>The left side is waiting. If you received this link, take the right side now. If you sent it, your partner has not finished yet.</p>
+      <button id="coupleJoin" class="btn btn-primary btn-big" type="button"><i data-icon="camera"></i> Shoot my half</button>
+      <button id="coupleLater" class="btn btn-ghost" type="button">Not now</button>
+    </div>
+
+    <p id="coupleMessage" class="message" role="status"></p>
+  </dialog>
+
   <div id="printArea"></div>
 
   <script src="js/icons.js"></script>
   <script src="js/render.js"></script>
   <script src="js/gallery.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/couple.js"></script>
 </body>
 </html>
