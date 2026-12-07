@@ -77,6 +77,12 @@
       updatePhotoBar();
       drawResult();
     }
+    if (step === 1) {
+      $('homeTitle').value = $('textTitle').value;
+      setTimer(state.timer);
+      drawHomeStickers();
+      drawRecent();
+    }
     window.scrollTo(0, 0);
   }
 
@@ -87,18 +93,11 @@
 
   /* ---------- step 1 ---------- */
   const sample = (options) => render(document.createElement('canvas'),
-    { photos: [], decor: true, title: 'DCE Memo', logo: readyLogo(), scale: 0.25, ...options });
+    {
+      photos: [], decor: true, title: 'DCE Memo', logo: readyLogo(), scale: 0.25, ...options,
+    });
 
   function drawStart() {
-    $('showcase').replaceChildren(...[
-      ['cream', '-130px', '-11deg'], ['blush', '130px', '11deg'], ['maroon', '0px', '-1deg'],
-    ].map(([frame, x, angle]) => {
-      const canvas = sample({ layout: 'strip3', frame, scale: 0.4 });
-      canvas.style.setProperty('--x', x);
-      canvas.style.setProperty('--a', angle);
-      return canvas;
-    }));
-
     $('layoutList').replaceChildren(...Object.entries(LAYOUTS).map(([key, layout]) => {
       const button = element('button', { type: 'button', className: 'layout-option' });
       button.setAttribute('aria-pressed', key === state.layout);
@@ -108,14 +107,95 @@
         check,
         element('span', { className: 'thumb' }, sample({ layout: key, frame: state.frame })),
         element('strong', { textContent: layout.name }),
-        element('small', { textContent: `${count} photo${count > 1 ? 's' : ''} · ${layout.note}` }),
       );
+      button.title = `${count} photo${count > 1 ? 's' : ''}, ${layout.note}`;
       button.onclick = () => {
         state.layout = key;
         all('.layout-option').forEach((b) => b.setAttribute('aria-pressed', b === button));
+        describeChoice();
       };
       return button;
     }));
+    drawFrameShowcase();
+    describeChoice();
+  }
+
+  const SWATCHES = {
+    maroon: 'linear-gradient(135deg, #1f0505, #7a1a1a)',
+    cream: '#fbf7f6',
+    blush: 'linear-gradient(135deg, #ffe3e6, #f7b7c2)',
+    film: 'repeating-linear-gradient(90deg, #121011 0 7px, #3a3638 7px 11px)',
+    sunny: 'linear-gradient(135deg, #ffe766, #ffb21c)',
+    grad: 'linear-gradient(135deg, #ffffff 50%, #9b2323 50%)',
+  };
+
+  /** The two strips floating beside the headline follow the layout, frame and event name. */
+  function drawFloating() {
+    const design = {
+      photos: [], decor: true, layout: state.layout, logo: readyLogo(), scale: 0.4,
+      title: $('textTitle').value.trim(), sub: $('textSub').value.trim(),
+    };
+    render($('floatFront'), { ...design, frame: state.frame });
+    render($('floatBack'), { ...design, frame: state.frame === 'cream' ? 'blush' : 'cream' });
+  }
+
+  function describeChoice() {
+    const layout = LAYOUTS[state.layout];
+    const count = layout.slots.length;
+    $('layoutNote').textContent = `${count} photo${count > 1 ? 's' : ''} · ${layout.note}`;
+    $('frameNote').textContent = FRAMES[state.frame]?.name ?? 'Your colour';
+    drawFloating();
+  }
+
+  function drawFrameShowcase() {
+    $('frameShowcase').replaceChildren(...Object.entries(FRAMES).map(([key, frame]) => {
+      const colour = element('span');
+      colour.style.background = SWATCHES[key];
+      const button = element('button', { type: 'button' }, colour, element('small', { textContent: frame.name }));
+      button.setAttribute('aria-pressed', key === state.frame);
+      button.onclick = () => {
+        state.frame = key;
+        drawStart();
+        $('frameShowcase').querySelector('[aria-pressed="true"]').focus();
+      };
+      return button;
+    }));
+  }
+
+  const emptyNote = (...content) => element('p', { className: 'mini-empty' }, ...content);
+
+  async function drawHomeStickers() {
+    const list = $('homeStickerList');
+    try {
+      const response = await fetch('/api/stickers');
+      if (!response.ok) throw new Error('unavailable');
+      const stickers = await response.json();
+      $('stickerCount').textContent = stickers.length || '';
+      list.replaceChildren(...(stickers.length
+        ? stickers.slice(0, 3).map((s) => element('img', { src: s.url, alt: s.name }))
+        : [emptyNote(element('a', { href: 'admin.html', textContent: 'Add stickers' }))]));
+    } catch {
+      $('stickerCount').textContent = '';
+      list.replaceChildren(emptyNote('Unavailable right now'));
+    }
+  }
+
+  let recentUrls = [];
+  async function drawRecent() {
+    let items = [];
+    try { items = await window.Gallery.recent(3); } catch { /* storage blocked: show the empty note */ }
+    recentUrls.forEach(URL.revokeObjectURL);
+    recentUrls = items.map((item) => URL.createObjectURL(item.blob));
+    $('recentList').replaceChildren(...(recentUrls.length
+      ? recentUrls.map((src) => element('img', { src, alt: 'Saved photo' }))
+      : [emptyNote('Saved photos show here')]));
+  }
+
+  function setTimer(seconds) {
+    state.timer = seconds;
+    $('timerValue').textContent = `${seconds}s`;
+    $('chipTimerValue').textContent = `${seconds}s`;
+    all('[data-timer]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.timer) === seconds));
   }
 
   /* ---------- camera ---------- */
@@ -716,15 +796,23 @@
   all('.steps li').forEach((li) => {
     li.querySelector('button').onclick = () => goTo(Number(li.dataset.step));
   });
-  $('toCamera').onclick = () => goTo(2);
+  $('heroStart').onclick = $('setupStart').onclick = () => goTo(2);
+  all('[data-scroll]').forEach((button) => {
+    button.onclick = () => $(button.dataset.scroll).scrollIntoView({ behavior: 'smooth' });
+  });
+  $('statLayouts').textContent = Object.keys(LAYOUTS).length;
+  $('statFrames').textContent = Object.keys(FRAMES).length;
+  $('statFilters').textContent = Object.keys(FILTERS).length - 1; // "Original" is not a filter
   $('shoot').onclick = startOrStop;
   $('next').onclick = () => goTo(3);
   $('retryCamera').onclick = startCamera;
   $('switchCamera').onclick = switchCamera;
-  $('timer').onclick = () => {
-    state.timer = TIMERS[(TIMERS.indexOf(state.timer) + 1) % TIMERS.length];
-    $('timerValue').textContent = `${state.timer}s`;
-  };
+  $('timer').onclick = () => setTimer(TIMERS[(TIMERS.indexOf(state.timer) + 1) % TIMERS.length]);
+  $('chipTimer').onclick = $('timer').onclick;
+  all('[data-timer]').forEach((button) => { button.onclick = () => setTimer(Number(button.dataset.timer)); });
+  $('homeTitle').oninput = () => { $('textTitle').value = $('homeTitle').value; drawFloating(); };
+  $('recentOpen').onclick = () => $('openGallery').click();
+  $('gallery').addEventListener('close', drawRecent);
   for (const key of ['mirror', 'sound']) {
     $(key).onclick = () => {
       state[key] = !state[key];

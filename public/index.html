@@ -28,22 +28,115 @@
   </header>
 
   <main>
-    <!-- Step 1: layout -->
+    <!-- Step 1: home dashboard -->
     <section id="step1" class="screen">
-      <div class="hero">
-        <div>
-          <p class="eyebrow">DCE Photo Booth</p>
-          <h1>Capture the moment.<br><em>Keep the memo.</em></h1>
-          <p class="lead">Pick a layout, strike a pose and take your photo strip home. Your photos stay on this device.</p>
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">DCE Photo Booth</p>
+            <h1>Capture the moment. <em>Keep the memo.</em></h1>
+            <p class="lead">Pose, decorate and take your strip home in under a minute.</p>
+            <div class="hero-actions">
+              <button id="heroStart" class="btn btn-light btn-big" type="button"><i data-icon="camera"></i> Start shooting <i data-icon="arrow"></i></button>
+              <button class="btn btn-outline btn-big" type="button" data-scroll="layouts">Choose layout</button>
+            </div>
+            <dl class="stats">
+              <div><dt>Layouts</dt><dd id="statLayouts"></dd></div>
+              <div><dt>Frames</dt><dd id="statFrames"></dd></div>
+              <div><dt>Filters</dt><dd id="statFilters"></dd></div>
+            </dl>
+          </div>
+
+          <div class="float-stage">
+            <canvas id="floatBack" class="float-strip back" aria-hidden="true"></canvas>
+            <canvas id="floatFront" class="float-strip front" aria-label="Preview of your chosen layout and frame"></canvas>
+
+            <button id="chipTimer" class="float-card chip-timer" type="button" aria-label="Change countdown length">
+              <span class="chip-icon"><i data-icon="timer"></i></span>
+              <span><strong id="chipTimerValue">3s</strong><small>Countdown</small></span>
+            </button>
+
+            <div class="float-card chip-stickers">
+              <p><i data-icon="sticker"></i> Stickers <span id="stickerCount"></span></p>
+              <div id="homeStickerList" class="chip-row"></div>
+            </div>
+
+            <div class="float-card chip-recent">
+              <p><i data-icon="images"></i> Recent <button id="recentOpen" type="button">Gallery</button></p>
+              <div id="recentList" class="chip-row"></div>
+            </div>
+          </div>
         </div>
-        <div id="showcase" class="showcase" aria-hidden="true"></div>
+
+      <div id="layouts" class="setup">
+        <p class="kicker">Set up</p>
+        <h2 class="setup-title">Make it yours</h2>
+        <div class="setup-grid">
+        <div class="tile-card layouts-card">
+          <header><h2><i data-icon="layout"></i> Layout</h2><span id="layoutNote"></span></header>
+          <div id="layoutList" class="layout-list"></div>
+        </div>
+
+        <div class="tile-card frames-card">
+          <header><h2><i data-icon="frame"></i> Frame</h2><span id="frameNote"></span></header>
+          <div id="frameShowcase" class="swatches"></div>
+        </div>
+
+        <div class="tile-card event-card">
+          <header><h2><i data-icon="type"></i> Your event</h2></header>
+          <input id="homeTitle" type="text" maxlength="28" aria-label="Event name shown on the photo" placeholder="Name on your photo">
+          <div class="segmented" role="group" aria-label="Countdown length">
+            <i data-icon="timer"></i>
+            <button type="button" data-timer="3">3s</button>
+            <button type="button" data-timer="5">5s</button>
+            <button type="button" data-timer="10">10s</button>
+          </div>
+        </div>
+        </div>
+        <button id="setupStart" class="btn btn-light btn-big" type="button"><i data-icon="camera"></i> Start shooting <i data-icon="arrow"></i></button>
       </div>
 
-      <div class="picker">
-        <h2>Pick your layout</h2>
-        <div id="layoutList" class="layout-list"></div>
-        <button id="toCamera" class="btn btn-primary btn-big" type="button">Start shooting <i data-icon="arrow"></i></button>
+      <div class="block">
+        <p class="kicker">How it works</p>
+        <h2>Four easy steps</h2>
+        <ol class="how">
+          <li><span><i data-icon="layout"></i></span><h3>Pick</h3><p>Choose a strip, grid or Polaroid layout.</p></li>
+          <li><span><i data-icon="camera"></i></span><h3>Pose</h3><p>The countdown takes each shot for you.</p></li>
+          <li><span><i data-icon="wand"></i></span><h3>Design</h3><p>Add a frame, filter, stickers and your own text.</p></li>
+          <li><span><i data-icon="download"></i></span><h3>Keep</h3><p>Download, print or share your memory.</p></li>
+        </ol>
       </div>
+
+      <div class="block">
+        <p class="kicker">Features</p>
+        <h2>Everything a booth needs</h2>
+        <div class="bento">
+          <article class="wide accent"><i data-icon="lock"></i><h3>Private by design</h3><p>Your photos are made in your browser and are never uploaded to our server.</p></article>
+          <article><i data-icon="retake"></i><h3>Retake any shot</h3><p>Redo one photo without starting over.</p></article>
+          <article><i data-icon="filter"></i><h3>Live filters</h3><p>See the look before you pose.</p></article>
+          <article><i data-icon="video"></i><h3>Video clip</h3><p>Flip your shots into a short looping video.</p></article>
+          <article><i data-icon="copies"></i><h3>Two strips, one print</h3><p>Print a 4×6 sheet and cut it for a friend.</p></article>
+          <article class="wide"><i data-icon="images"></i><h3>Event gallery</h3><p>Save favourites on the booth device and download them after the event.</p></article>
+        </div>
+      </div>
+
+      <div class="block faq">
+        <p class="kicker">Questions</p>
+        <h2>Good to know</h2>
+        <details><summary>Do I need to install anything?<i data-icon="plus"></i></summary><p>No. Open the page, allow the camera and start shooting.</p></details>
+        <details><summary>Where do my photos go?<i data-icon="plus"></i></summary><p>They stay on this device. Download them before you close or refresh the page.</p></details>
+        <details><summary>My camera does not show. What now?<i data-icon="plus"></i></summary><p>Allow camera access in the address bar and close other apps using it. You can also upload photos instead.</p></details>
+        <details><summary>What size are the prints?<i data-icon="plus"></i></summary><p>Strips are 2×6 inches and grids are 4×6 inches. The Polaroid style is 4×5 inches.</p></details>
+      </div>
+
+      <div class="cta">
+        <div><h2>Ready for your close-up?</h2><p>Grab your friends and make a memory.</p></div>
+        <button class="btn btn-light btn-big" type="button" data-scroll="layouts">Pick a layout <i data-icon="arrow"></i></button>
+      </div>
+
+      <footer class="footer">
+        <img src="Assets/Logo/Logo.png" alt="DCE Memo">
+        <p>Part of the <a href="https://dceexam.vercel.app/" target="_blank" rel="noopener">DCE</a> family.</p>
+      </footer>
     </section>
 
     <!-- Step 2: camera -->

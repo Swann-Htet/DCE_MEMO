@@ -68,6 +68,7 @@
   };
 
   window.Gallery = {
+    recent: async (count) => (await run('readonly', (store) => store.getAll())).slice(-count).reverse(),
     add: (blob) => run('readwrite', (store) => store.add({ blob, created: Date.now() })),
   };
 })();

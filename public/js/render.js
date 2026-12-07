@@ -181,25 +181,13 @@
     ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
   };
 
-  const drawPlaceholder = (ctx, { x, y, w, h }, number) => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    ctx.fillStyle = '#f6e3e1';
+  // An empty slot: a soft wash, so previews show the arrangement without any artwork.
+  const drawPlaceholder = (ctx, { x, y, w, h }) => {
+    const g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, '#fbf1f0');
+    g.addColorStop(1, '#e9c3c0');
+    ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#d99c98';
-    const s = Math.min(w, h);
-    ctx.beginPath();
-    ctx.arc(x + w / 2, y + h * 0.4, s * 0.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(x + w / 2, y + h, s * 0.36, s * 0.38, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = `800 ${s * 0.18}px ${FONT}`;
-    ctx.fillText(number, x + w / 2, y + h * 0.4);
-    ctx.restore();
   };
 
   /* ---------- footer ---------- */
@@ -341,7 +329,7 @@
       ctx.fillRect(slot.x - 6, slot.y - 6, slot.w + 12, slot.h + 12);
       const photo = options.photos[i];
       if (photo) drawCover(ctx, photo, slot);
-      else drawPlaceholder(ctx, slot, i + 1);
+      else drawPlaceholder(ctx, slot);
     });
     if (options.decor) frame.decorate(ctx, L);
     drawFooter(ctx, L, frame, options);

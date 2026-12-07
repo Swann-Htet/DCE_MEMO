@@ -39,6 +39,8 @@ function createApp({ stickers = mongoStickers, adminPassword = process.env.ADMIN
     next();
   });
   app.use(express.static(path.join(__dirname, 'public')));
+  // Vercel serves public/ from its CDN and ignores express.static, so make sure "/" always lands on the page.
+  app.get('/', (req, res) => res.redirect('/index.html'));
   app.use('/api', express.json({ limit: '10kb' }));
 
   /* ---------- admin session ---------- */
