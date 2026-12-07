@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>DCE Memo | Admin</title>
+  <link rel="icon" href="Assets/Logo/Logo.png">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar admin-bar">
+    <a class="brand" href="./" aria-label="Open the photo booth">
+      <img src="Assets/Logo/Logo.png" alt="DCE Memo">
+    </a>
+    <div class="tools">
+      <a class="icon-btn" href="./" aria-label="Open the photo booth" title="Photo booth"><i data-icon="camera"></i></a>
+      <button id="logout" class="icon-btn" type="button" aria-label="Sign out" title="Sign out" hidden><i data-icon="logout"></i></button>
+    </div>
+  </header>
+
+  <main class="admin">
+    <form id="login" class="login card" hidden>
+      <span class="badge-icon"><i data-icon="lock"></i></span>
+      <h2>Admin sign in</h2>
+      <label class="field">Password
+        <input id="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary" type="submit">Sign in <i data-icon="arrow"></i></button>
+      <p id="loginMessage" class="message" role="alert"></p>
+    </form>
+
+    <section id="panel" class="panel card" hidden>
+      <div>
+        <h2>Stickers <span id="count"></span></h2>
+        <p class="note">Guests see the visible ones in the booth. Transparent PNG files look best.</p>
+      </div>
+      <label id="dropzone" class="dropzone">
+        <i data-icon="upload"></i>
+        <strong>Drop images here or click to choose</strong>
+        <span class="note">PNG, WEBP or JPG. Large images are resized automatically.</span>
+        <input id="files" type="file" accept="image/png,image/webp,image/jpeg" multiple>
+      </label>
+      <p id="message" class="message" role="status"></p>
+      <div id="list" class="admin-grid"></div>
+    </section>
+  </main>
+
+  <script src="js/icons.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

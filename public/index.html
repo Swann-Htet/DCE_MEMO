@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DCE Memo | Photo Booth</title>
+  <meta name="description" content="Take photo strips with your camera, pick a frame and save your memory.">
+  <link rel="icon" href="Assets/Logo/Logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="DCE Memo home">
+      <img src="Assets/Logo/Logo.png" alt="DCE Memo">
+    </a>
+    <ol class="steps" aria-label="Progress">
+      <li data-step="1"><button type="button"><i data-icon="layout"></i><span>Layout</span></button></li>
+      <li data-step="2"><button type="button"><i data-icon="camera"></i><span>Shoot</span></button></li>
+      <li data-step="3"><button type="button"><i data-icon="wand"></i><span>Design</span></button></li>
+    </ol>
+    <div class="tools">
+      <button id="openGallery" class="icon-btn" type="button" aria-label="Gallery" title="Gallery"><i data-icon="images"></i></button>
+      <button id="fullscreen" class="icon-btn" type="button" aria-label="Full screen" title="Full screen"><i data-icon="expand"></i></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Step 1: layout -->
+    <section id="step1" class="screen">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">DCE Photo Booth</p>
+          <h1>Capture the moment.<br><em>Keep the memo.</em></h1>
+          <p class="lead">Pick a layout, strike a pose and take your photo strip home. Your photos stay on this device.</p>
+        </div>
+        <div id="showcase" class="showcase" aria-hidden="true"></div>
+      </div>
+
+      <div class="picker">
+        <h2>Pick your layout</h2>
+        <div id="layoutList" class="layout-list"></div>
+        <button id="toCamera" class="btn btn-primary btn-big" type="button">Start shooting <i data-icon="arrow"></i></button>
+      </div>
+    </section>
+
+    <!-- Step 2: camera -->
+    <section id="step2" class="screen booth" hidden>
+      <div class="camera-panel">
+        <div class="stage-wrap">
+          <div id="stage" class="stage">
+            <video id="video" playsinline muted autoplay></video>
+            <div id="countdown" class="countdown" aria-live="assertive"></div>
+            <div id="flash" class="flash"></div>
+            <div id="shotLabel" class="shot-label"></div>
+            <div id="cameraMessage" class="camera-message" hidden>
+              <p id="cameraError"></p>
+              <button id="retryCamera" class="btn btn-primary" type="button">Try again</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="liveFilters" class="pills" role="group" aria-label="Filter"></div>
+
+        <div class="dock">
+          <div class="dock-side">
+            <button id="timer" class="dock-btn" type="button" aria-label="Countdown length">
+              <i data-icon="timer"></i><span id="timerValue">3s</span>
+            </button>
+            <button id="mirror" class="dock-btn" type="button" aria-pressed="true">
+              <i data-icon="mirror"></i><span>Mirror</span>
+            </button>
+            <button id="sound" class="dock-btn" type="button" aria-pressed="true">
+              <i data-icon="sound"></i><span>Sound</span>
+            </button>
+          </div>
+          <button id="shoot" class="shutter" type="button" aria-label="Start shooting"><i data-icon="camera"></i></button>
+          <div class="dock-side">
+            <label class="dock-btn">
+              <i data-icon="upload"></i><span>Upload</span>
+              <input id="upload" type="file" accept="image/*" multiple>
+            </label>
+            <button id="switchCamera" class="dock-btn" type="button" hidden>
+              <i data-icon="flip"></i><span>Camera</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="shots card">
+        <h2 id="shotsTitle">Your shots</h2>
+        <div id="thumbs" class="thumbs"></div>
+        <p class="note">Tap a shot to take it again.</p>
+        <button id="next" class="btn btn-primary" type="button" disabled>Design it <i data-icon="arrow"></i></button>
+      </aside>
+    </section>
+
+    <!-- Step 3: design -->
+    <section id="step3" class="screen studio" hidden>
+      <div class="preview">
+        <div class="canvas-wrap">
+          <canvas id="result" aria-label="Photo strip preview"></canvas>
+        </div>
+        <p id="hint" class="hint">Tap a photo to swap or retake it</p>
+        <div id="photoBar" class="photo-bar" hidden>
+          <span>Tap another photo to swap</span>
+          <button id="retakeOne" type="button"><i data-icon="retake"></i> Retake</button>
+          <button id="unpick" type="button" aria-label="Cancel"><i data-icon="close"></i></button>
+        </div>
+      </div>
+
+      <aside class="editor card">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" data-tab="frame"><i data-icon="frame"></i>Frame</button>
+          <button type="button" role="tab" data-tab="filter"><i data-icon="filter"></i>Filter</button>
+          <button type="button" role="tab" data-tab="sticker"><i data-icon="sticker"></i>Stickers</button>
+          <button type="button" role="tab" data-tab="text"><i data-icon="type"></i>Text</button>
+        </div>
+
+        <div class="tab-body">
+          <div data-panel="frame">
+            <div id="frameList" class="tiles"></div>
+          </div>
+
+          <div data-panel="filter" hidden>
+            <div id="filterList" class="tiles"></div>
+          </div>
+
+          <div data-panel="sticker" hidden>
+            <p id="stickerStatus" class="empty"></p>
+            <div id="stickerList" class="sticker-grid"></div>
+            <p id="stickerHelp" class="note" hidden>Tap to add. Drag to move, use the corner handles to resize or remove.</p>
+          </div>
+
+          <div data-panel="text" hidden>
+            <label class="field">Name or title
+              <input id="textTitle" type="text" maxlength="28" value="DCE Memories">
+            </label>
+            <label class="field">Small line above
+              <input id="textTop" type="text" maxlength="40" value="Thank you for being at">
+            </label>
+            <label class="field">Date or place
+              <input id="textSub" type="text" maxlength="44">
+            </label>
+            <label class="switch">Decorations <input id="decor" type="checkbox" checked><span></span></label>
+            <label class="switch">DCE Memo logo <input id="showLogo" type="checkbox" checked><span></span></label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="download" class="btn btn-primary btn-big" type="button"><i data-icon="download"></i> Download</button>
+          <div class="action-row">
+            <button id="print" type="button"><i data-icon="print"></i><span>Print</span></button>
+            <button id="downloadSheet" type="button" title="Two strips on one 4×6 print"><i data-icon="copies"></i><span>4×6</span></button>
+            <button id="clip" type="button"><i data-icon="video"></i><span>Video</span></button>
+            <button id="keep" type="button"><i data-icon="bookmark"></i><span>Save</span></button>
+            <button id="share" type="button" hidden><i data-icon="share"></i><span>Share</span></button>
+            <button id="restart" type="button"><i data-icon="plus"></i><span>New</span></button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="gallery" class="gallery" aria-labelledby="galleryTitle">
+    <div class="gallery-head">
+      <h2 id="galleryTitle">Gallery</h2>
+      <button id="galleryClear" class="btn btn-ghost" type="button">Delete all</button>
+      <button id="galleryClose" class="icon-btn" type="button" aria-label="Close"><i data-icon="close"></i></button>
+    </div>
+    <p class="note">Saved in this browser only. Anyone using this device can see them.</p>
+    <p id="galleryEmpty" class="empty">No photos yet. Press Save after a session.</p>
+    <div id="galleryList" class="gallery-list"></div>
+  </dialog>
+
+  <div id="printArea"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
