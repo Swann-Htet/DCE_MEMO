@@ -188,7 +188,11 @@
       const halves = second ? [first, second] : [first];
       const photos = await Promise.all(halves.flatMap((h) => h.photos.slice(0, count)).map(unpack));
       room.first = { layout: first.layout, photos, design: (second || first).design };
-      if (!second) return view('join');
+      if (!second) {
+        $('couplePreview').replaceChildren(...first.photos.slice(0, count)
+          .map((src) => Object.assign(new Image(), { src, alt: "Your partner's photo" })));
+        return view('join');
+      }
       dialog.close();
       App.begin({ role: 'done', ...room.first, design: clean(room.first.design) });
     });

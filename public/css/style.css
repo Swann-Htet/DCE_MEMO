@@ -345,6 +345,17 @@ h1 em { font-style: italic; color: #ffb9b0; }
   overflow: hidden;
   background: var(--r950);
 }
+/* couple date: the partner's photo sits left of your camera, as in the finished memo */
+.stage-wrap.matching { gap: 8px; align-items: flex-start; }
+.stage-wrap.matching .stage,
+.partner-box { width: min(calc(50% - 4px), calc((100vh - 340px) * var(--ar))); min-width: 0; }
+.partner-box { position: relative; aspect-ratio: var(--ar); border-radius: 20px; overflow: hidden; background: var(--r950); }
+.partner-box canvas { display: block; width: 100%; height: 100%; }
+.partner-box figcaption { position: absolute; left: 10px; bottom: 10px; padding: 5px 12px; border-radius: 999px; background: rgba(31, 5, 5, .65); color: #fff; font-size: 12px; font-weight: 700; }
+.matching .countdown { font-size: clamp(60px, 10vw, 150px); }
+.matching .camera-message { gap: 8px; padding: 10px; font-size: 12px; overflow: auto; }
+.thumbs.pairs { grid-template-columns: 1fr 1fr; }
+.thumbs span { aspect-ratio: 5 / 4; border-radius: 12px; overflow: hidden; }
 .stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage video.mirrored { transform: scaleX(-1); }
 .countdown {
@@ -612,6 +623,8 @@ input[type="text"], input[type="password"] {
 .couple p { font-size: 14px; line-height: 1.55; color: var(--muted); }
 .couple .field { margin: 0; }
 .couple input[type="date"] { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.couple-preview { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 110px); justify-content: center; gap: 6px; }
+.couple .couple-preview img { width: 100%; height: 76px; object-fit: cover; border-radius: 10px; }
 .couple-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .couple .message { margin-top: 12px; color: var(--r600); }
 .couple .message:empty { display: none; }
@@ -709,6 +722,7 @@ input[type="text"], input[type="password"] {
   .canvas-wrap { flex: none; height: 62vh; }
   .tab-body { max-height: 340px; }
   .stage { width: min(100%, calc(52vh * var(--ar))); }
+  .stage-wrap.matching .stage, .partner-box { width: min(calc(50% - 4px), calc(52vh * var(--ar))); }
 }
 @media (max-width: 560px) {
   .setup-grid { grid-template-columns: minmax(0, 1fr); }

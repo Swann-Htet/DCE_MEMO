@@ -95,7 +95,7 @@
     }
     if (step === 2) {
       const slot = LAYOUTS[state.layout].slots[0];
-      $('stage').style.setProperty('--ar', slot.w / slot.h);
+      for (const id of ['stage', 'partnerBox']) $(id).style.setProperty('--ar', slot.w / slot.h);
       drawThumbs();
       startCamera();
     }
@@ -400,11 +400,39 @@
     return canvas;
   }
 
+  // The second partner sees the photo each of their poses will sit beside.
+  const partnerOf = (index) => state.photos[index - LAYOUTS[state.layout].duo];
+
+  function showPartner() {
+    const matching = state.couple === 'second';
+    $('partnerBox').hidden = !matching;
+    $('stageWrap').classList.toggle('matching', matching);
+    $('thumbs').classList.toggle('pairs', matching);
+    $('shotsNote').textContent = matching
+      ? 'Left is your partner, right is you. Tap yours to take it again.'
+      : 'Tap a shot to take it again.';
+    if (!matching) return;
+    const own = ownIndexes();
+    const index = state.current >= 0 ? state.current
+      : state.retake ?? own.find((i) => !state.photos[i]) ?? own[own.length - 1];
+    const photo = applyFilter(partnerOf(index), state.filter);
+    const canvas = $('partnerShot');
+    const slot = LAYOUTS[state.layout].slots[0];
+    canvas.width = slot.w;
+    canvas.height = slot.h;
+    // Crop the same way the finished memo will.
+    const scale = Math.max(slot.w / photo.width, slot.h / photo.height);
+    const sw = slot.w / scale;
+    const sh = slot.h / scale;
+    canvas.getContext('2d').drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, 0, 0, slot.w, slot.h);
+  }
+
   function drawThumbs() {
     const own = ownIndexes();
     const taken = own.filter((i) => state.photos[i]).length;
     $('shotsTitle').textContent = `Your shots ${taken}/${own.length}`;
-    $('thumbs').replaceChildren(...own.map((i, position) => {
+    showPartner();
+    $('thumbs').replaceChildren(...own.flatMap((i, position) => {
       const photo = state.photos[i];
       const button = element('button', { type: 'button' });
       button.setAttribute('aria-label', photo ? `Retake photo ${position + 1}` : `Take photo ${position + 1}`);
@@ -412,7 +440,8 @@
       button.classList.toggle('filled', Boolean(photo));
       button.append(photo ? copy(applyFilter(small(photo), state.filter)) : String(position + 1));
       button.onclick = () => shoot([i]);
-      return button;
+      if (state.couple !== 'second') return [button];
+      return [element('span', {}, copy(applyFilter(small(partnerOf(i)), state.filter))), button];
     }));
     updateShutter();
   }
@@ -877,7 +906,7 @@
     const slot = state.picked;
     goTo(2);
     state.retake = slot;
-    updateShutter();
+    drawThumbs();
   };
 
   $('download').onclick = () => save(finished()).catch((e) => alert(e.message));

@@ -151,7 +151,11 @@
     <!-- Step 2: camera -->
     <section id="step2" class="screen booth" hidden>
       <div class="camera-panel">
-        <div class="stage-wrap">
+        <div id="stageWrap" class="stage-wrap">
+          <figure id="partnerBox" class="partner-box" hidden>
+            <canvas id="partnerShot" aria-label="Your partner's photo for this pose"></canvas>
+            <figcaption>Your partner</figcaption>
+          </figure>
           <div id="stage" class="stage">
             <video id="video" playsinline muted autoplay></video>
             <div id="countdown" class="countdown" aria-live="assertive"></div>
@@ -194,7 +198,7 @@
       <aside class="shots card">
         <h2 id="shotsTitle">Your shots</h2>
         <div id="thumbs" class="thumbs"></div>
-        <p class="note">Tap a shot to take it again.</p>
+        <p id="shotsNote" class="note">Tap a shot to take it again.</p>
         <button id="next" class="btn btn-primary" type="button" disabled>Design it <i data-icon="arrow"></i></button>
       </aside>
     </section>
@@ -323,6 +327,7 @@
 
     <div data-view="join" hidden>
       <p>The left side is waiting. If you received this link, take the right side now. If you sent it, your partner has not finished yet.</p>
+      <div id="couplePreview" class="couple-preview"></div>
       <button id="coupleJoin" class="btn btn-primary btn-big" type="button"><i data-icon="camera"></i> Shoot my half</button>
       <button id="coupleLater" class="btn btn-ghost" type="button">Not now</button>
     </div>
